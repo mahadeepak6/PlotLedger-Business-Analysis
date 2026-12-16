@@ -16,6 +16,7 @@ These lightweight diagrams describe the existing Phase 3E MVP. They supplement (
 | ER diagram and data dictionary | Present | [Process diagrams](./process-diagrams.md#5-entity-relationship-model) and [Data model and KPIs](./data-and-kpis.md) |
 | Requirements Traceability Matrix (RTM) | Present | [Requirements traceability](./requirements-traceability.md) |
 
+<a id="uml-use-case"></a>
 ## UML use case diagram
 
 The actors and oval-shaped use cases use UML use-case notation in a GitHub-renderable Mermaid flowchart. Actors are workflow roles only; the app does not authenticate or authorize them.
@@ -56,6 +57,7 @@ flowchart LR
     classDef actor fill:#e8f4f3,stroke:#167a75,color:#16324a,stroke-width:2px
 ```
 
+<a id="booking-confirmation-sequence"></a>
 ## Sequence diagram — confirm an eligible booking
 
 The server, not the browser, is authoritative for the final availability and advance checks. The confirm operation commits all resulting state together or leaves the draft unchanged.
@@ -90,6 +92,7 @@ sequenceDiagram
     end
 ```
 
+<a id="bpmn-workflow"></a>
 ## BPMN-style collaboration — enquiry to booking
 
 This compact Mermaid model uses BPMN-like notation: circle = event, rounded box = task, diamond = gateway, and grouped swimlanes = participant responsibility. It is a communication diagram, not a BPMN execution file.
@@ -125,6 +128,7 @@ flowchart LR
     Confirm --> End
 ```
 
+<a id="low-fidelity-wireframes"></a>
 ## Low-fidelity wireframes
 
 These are structural wireframes, not redesigned screens. The rendered application evidence is in [screenshots](./screenshots/).

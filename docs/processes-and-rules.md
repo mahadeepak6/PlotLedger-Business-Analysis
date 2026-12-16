@@ -25,6 +25,7 @@ The commission case retains separate approval, payout, and cancellation/recovery
 
 The booking cancellation does not mark a customer advance as refunded. Advance refund processing and reconciliation are outside this MVP.
 
+<a id="business-rules"></a>
 ## 2. Business rules
 
 | ID | Rule |
@@ -48,6 +49,7 @@ The booking cancellation does not mark a customer advance as refunded. Advance r
 | RULE-017 | Customer phone numbers are normalized to digits only; emails are trimmed and lower-cased. If either normalized value matches an existing customer, registration returns the matching customer(s) for review and does not create another customer. |
 | RULE-018 | The configurable discount settings are manager threshold (default 5%), owner threshold (default 10%), and maximum discount (default 15%). Validate `0 ≤ manager ≤ owner ≤ maximum < 100`. A discount above maximum is rejected, not routed for approval. |
 
+<a id="discount-decision-table"></a>
 ## 3. Decision table: discount approval
 
 | Discount percentage | No approval | Sales-manager approval | Owner approval | Decision |

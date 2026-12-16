@@ -1,0 +1,51 @@
+# Python runtime and bytecode
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+
+# Local databases and database journals
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+
+# Local credentials and private keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Temporary files and logs
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*.orig
+~$*
+
+# Test, coverage, and tool artifacts
+.coverage
+coverage.xml
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.tox/
+test-results/
+playwright-report/
+blob-report/
+
+# Editor/agent-generated runtime hooks that are not application source
+.github/modernize/.runtime/

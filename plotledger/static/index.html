@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="/static/app.css">
   <script src="/static/app.js" defer></script>
 </head>
-<body>
+<body data-demo-mode="local">
   <div class="app-shell" id="app-shell">
     <button class="sidebar-scrim" id="sidebar-scrim" type="button" aria-label="Close navigation" tabindex="-1"></button>
     <aside class="sidebar" id="sidebar" aria-label="Main navigation">
@@ -18,7 +18,7 @@
       </a>
       <div class="workspace-switcher">
         <span class="workspace-icon" aria-hidden="true">M</span>
-        <span class="workspace-copy"><strong>Meadowline Group</strong><small>Local workspace</small></span>
+        <span class="workspace-copy"><strong>Meadowline Group</strong><small id="workspace-mode-label">Local workspace</small></span>
         <span class="workspace-chevron" aria-hidden="true">⌄</span>
       </div>
       <nav class="primary-nav">
@@ -66,7 +66,7 @@
         </button>
       </nav>
       <div class="sidebar-footer">
-        <div class="demo-badge"><span class="demo-pulse"></span><span class="demo-copy"><strong>Local demo mode</strong><small>Synthetic data only</small></span></div>
+        <div class="demo-badge"><span class="demo-pulse"></span><span class="demo-copy"><strong id="demo-mode-label">Local demo mode</strong><small>Synthetic data only</small></span></div>
         <p>Actor labels support audit attribution; they do not prove identity.</p>
       </div>
     </aside>
@@ -83,11 +83,14 @@
           <div class="breadcrumbs" id="breadcrumbs"><span>Workspace</span><span class="crumb-separator">/</span><strong>Dashboard</strong></div>
         </div>
         <div class="topbar-right">
-          <span class="local-indicator"><span class="indicator-dot"></span>Local demonstration</span>
+          <span class="local-indicator"><span class="indicator-dot"></span><span id="deployment-mode-label">Local demonstration</span></span>
           <span class="topbar-divider"></span>
           <div class="operator-label"><span class="operator-avatar">D</span><span><strong>Demo workspace</strong><small>Not signed in</small></span></div>
         </div>
       </header>
+      <div class="deployment-notice" id="read-only-notice" role="status" hidden>
+        Public read-only demo. Synthetic data only; all write requests are blocked by the server.
+      </div>
       <main class="content" id="main-content" tabindex="-1"></main>
     </div>
   </div>

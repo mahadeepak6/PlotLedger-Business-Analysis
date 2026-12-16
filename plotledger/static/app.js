@@ -140,6 +140,13 @@ const appState = {
 };
 let toastTimer;
 
+if (document.body.dataset.demoMode === "read-only") {
+  document.querySelector("#read-only-notice").hidden = false;
+  document.querySelector("#workspace-mode-label").textContent = "Public demo";
+  document.querySelector("#demo-mode-label").textContent = "Read-only demo";
+  document.querySelector("#deployment-mode-label").textContent = "Public read-only demo";
+}
+
 class ApiError extends Error {
   constructor(message, status, code, details = {}) {
     super(message);
@@ -159,7 +166,7 @@ async function apiRequest(path, options = {}) {
     response = await fetch(path, { method: options.method || "GET", headers, body });
   } catch (error) {
     throw new ApiError(
-      "Could not reach the local PlotLedger server. Check that it is running.",
+      "Could not reach the PlotLedger server. Check that it is running.",
       0,
       "NETWORK_ERROR"
     );
@@ -169,7 +176,7 @@ async function apiRequest(path, options = {}) {
   try {
     payload = await response.json();
   } catch (error) {
-    throw new ApiError("The local server returned an unreadable response.", response.status, "INVALID_RESPONSE");
+    throw new ApiError("The server returned an unreadable response.", response.status, "INVALID_RESPONSE");
   }
   if (!response.ok) {
     const apiError = payload && payload.error;

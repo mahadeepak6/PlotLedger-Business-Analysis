@@ -52,6 +52,13 @@ flowchart LR
 ## Technology
 Python 3.11 standard library, SQLite, HTML, CSS, and vanilla JavaScript. The local Python server provides JSON APIs and CSV reports; no external services or package installation are required.
 
+## Render public demo
+1. Push the repository to GitHub and create a Render **Blueprint** from it.
+2. Render reads [`render.yaml`](render.yaml), builds with Python's standard library, and starts `python -m plotledger.server`.
+3. Check `/health` after deploy. Render supplies `PORT`; the service binds to `0.0.0.0`.
+
+The public demo enables backend-enforced read-only mode: `POST`, `PUT`, `PATCH`, and `DELETE` requests are rejected. Startup initializes SQLite and seeds synthetic records in `/tmp/plotledger.sqlite3`. Free Render storage is ephemeral, so the demo database can reset after restarts or redeployments. No hosted deployment is claimed until the live service is checked.
+
 ## Quick start
 Install Python 3.11, clone the repository, and run `start.bat`:
 ```powershell

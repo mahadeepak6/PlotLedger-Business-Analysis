@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: plotledger-demo
+    runtime: python
+    plan: free
+    buildCommand: python -m compileall -q plotledger
+    startCommand: python -m plotledger.server
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: HOST
+        value: 0.0.0.0
+      - key: PLOTLEDGER_READ_ONLY
+        value: "true"
+      - key: PLOTLEDGER_DATABASE
+        value: /tmp/plotledger.sqlite3

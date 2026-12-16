@@ -1,4 +1,5 @@
 import json
+import os
 import sqlite3
 import sys
 import traceback
@@ -7,10 +8,9 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from . import __version__
-from .database import initialize_database
 from .errors import DomainError
 from .reports import build_csv_report
-from .seed import DEFAULT_DATABASE
+from .seed import DEFAULT_DATABASE, seed_demo
 from .service import PlotLedgerService
 
 
@@ -18,7 +18,30 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 MAX_REQUEST_BYTES = 1_000_000
 
 
-def make_handler(service):
+def server_configuration(environ=None):
+    environ = os.environ if environ is None else environ
+    host = environ.get("HOST", "127.0.0.1").strip()
+    if not host:
+        raise ValueError("HOST must not be empty.")
+    try:
+        port = int(environ.get("PORT", "8000"))
+    except ValueError:
+        raise ValueError("PORT must be an integer between 1 and 65535.")
+    if not 1 <= port <= 65535:
+        raise ValueError("PORT must be an integer between 1 and 65535.")
+
+    database_value = environ.get("PLOTLEDGER_DATABASE", str(DEFAULT_DATABASE)).strip()
+    if not database_value:
+        raise ValueError("PLOTLEDGER_DATABASE must not be empty.")
+
+    read_only_value = environ.get("PLOTLEDGER_READ_ONLY", "false").strip().lower()
+    if read_only_value not in {"1", "true", "yes", "on", "0", "false", "no", "off"}:
+        raise ValueError("PLOTLEDGER_READ_ONLY must be a boolean value.")
+    read_only = read_only_value in {"1", "true", "yes", "on"}
+    return host, port, Path(database_value), read_only
+
+
+def make_handler(service, read_only=False):
     class PlotLedgerHandler(BaseHTTPRequestHandler):
         server_version = "PlotLedger/0.1"
 
@@ -31,7 +54,25 @@ def make_handler(service):
         def do_PUT(self):
             self._handle(self._put)
 
+        def do_PATCH(self):
+            self._handle(self._method_not_allowed)
+
+        def do_DELETE(self):
+            self._handle(self._method_not_allowed)
+
         def _handle(self, handler):
+            if read_only and self.command in {"POST", "PUT", "PATCH", "DELETE"}:
+                self._json(
+                    403,
+                    {
+                        "error": {
+                            "code": "READ_ONLY_DEMO",
+                            "message": "This public demo is read-only.",
+                            "details": {},
+                        }
+                    },
+                )
+                return
             try:
                 status, content_type, body, headers = handler()
                 self._send(status, content_type, body, headers or {})
@@ -82,6 +123,9 @@ def make_handler(service):
                         }
                     },
                 )
+
+        def _method_not_allowed(self):
+            raise DomainError("METHOD_NOT_ALLOWED", "HTTP method is not supported.", 405)
 
         def _send(self, status, content_type, body, extra_headers=None):
             payload = body if isinstance(body, bytes) else body.encode("utf-8")
@@ -135,7 +179,14 @@ def make_handler(service):
             path = STATIC_DIR / filename
             if not path.is_file():
                 raise DomainError("NOT_FOUND", "Page was not found.", 404)
-            return 200, content_type, path.read_bytes(), {}
+            content = path.read_bytes()
+            if filename == "index.html" and read_only:
+                content = content.replace(
+                    b'data-demo-mode="local"',
+                    b'data-demo-mode="read-only"',
+                    1,
+                )
+            return 200, content_type, content, {}
 
         def _get(self):
             path, query = self._path_and_query()
@@ -407,10 +458,14 @@ def make_handler(service):
 
 
 def main():
-    initialize_database(DEFAULT_DATABASE)
-    service = PlotLedgerService(DEFAULT_DATABASE)
-    server = ThreadingHTTPServer(("127.0.0.1", 8000), make_handler(service))
-    print("PlotLedger listening at http://127.0.0.1:8000 (loopback only)")
+    host, port, database_path, read_only = server_configuration()
+    seed_demo(database_path)
+    service = PlotLedgerService(database_path)
+    server = ThreadingHTTPServer(
+        (host, port), make_handler(service, read_only=read_only)
+    )
+    mode = "public read-only demo" if read_only else "local mode"
+    print(f"PlotLedger listening at http://{host}:{server.server_port} ({mode})")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

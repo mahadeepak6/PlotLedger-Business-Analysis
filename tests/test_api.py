@@ -8,7 +8,8 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from plotledger.database import initialize_database
-from plotledger.server import make_handler
+from plotledger.seed import DEFAULT_DATABASE
+from plotledger.server import make_handler, server_configuration
 from plotledger.service import PlotLedgerService
 
 
@@ -91,6 +92,87 @@ class PlotLedgerApiTests(unittest.TestCase):
             self.assertIn("finishCommissionMutation", script)
             self.assertIn('"/api/quotes"', script)
             self.assertIn('"/api/bookings"', script)
+
+    def test_server_configuration_supports_local_defaults_and_render_environment(self):
+        self.assertEqual(
+            server_configuration({}),
+            ("127.0.0.1", 8000, DEFAULT_DATABASE, False),
+        )
+        self.assertEqual(
+            server_configuration(
+                {
+                    "HOST": "0.0.0.0",
+                    "PORT": "10000",
+                    "PLOTLEDGER_DATABASE": "/tmp/plotledger.sqlite3",
+                    "PLOTLEDGER_READ_ONLY": "true",
+                }
+            ),
+            ("0.0.0.0", 10000, Path("/tmp/plotledger.sqlite3"), True),
+        )
+        with self.assertRaisesRegex(ValueError, "PORT"):
+            server_configuration({"PORT": "not-a-port"})
+        with self.assertRaisesRegex(ValueError, "PLOTLEDGER_READ_ONLY"):
+            server_configuration({"PLOTLEDGER_READ_ONLY": "sometimes"})
+
+    def test_read_only_mode_blocks_all_write_methods_and_keeps_reads_available(self):
+        with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[1]) as folder:
+            database_path = Path(folder) / "readonly.sqlite3"
+            initialize_database(database_path)
+            service = PlotLedgerService(database_path)
+            server = ThreadingHTTPServer(
+                ("127.0.0.1", 0), make_handler(service, read_only=True)
+            )
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            base_url = f"http://127.0.0.1:{server.server_port}"
+            try:
+                with urlopen(base_url + "/", timeout=3) as response:
+                    self.assertIn(b'data-demo-mode="read-only"', response.read())
+                with urlopen(base_url + "/health", timeout=3) as response:
+                    self.assertEqual(json.loads(response.read())["status"], "ok")
+                with urlopen(base_url + "/static/app.js", timeout=3) as response:
+                    self.assertIn(b"read-only-notice", response.read())
+                with urlopen(base_url + "/api/dashboard", timeout=3) as response:
+                    self.assertEqual(response.status, 200)
+
+                writes = (
+                    ("POST", "/api/projects", {"name": "Blocked", "location": "Synthetic"}),
+                    ("POST", "/api/bookings", {}),
+                    ("POST", "/api/commissions/demo/payouts", {"amount": "1"}),
+                    ("PUT", "/api/settings", {"settings": {"currency": "USD"}}),
+                    ("PATCH", "/api/leads/demo", {}),
+                    ("DELETE", "/api/agents/demo", None),
+                )
+                for method, path, body in writes:
+                    with self.subTest(method=method, path=path):
+                        data = None if body is None else json.dumps(body).encode("utf-8")
+                        request = Request(
+                            base_url + path,
+                            data=data,
+                            method=method,
+                            headers={"Content-Type": "application/json"},
+                        )
+                        with self.assertRaises(HTTPError) as raised:
+                            urlopen(request, timeout=3)
+                        self.assertEqual(raised.exception.code, 403)
+                        result = json.loads(raised.exception.read())
+                        self.assertEqual(result["error"]["code"], "READ_ONLY_DEMO")
+
+                with service.connection() as connection:
+                    self.assertEqual(
+                        connection.execute("SELECT COUNT(*) FROM projects").fetchone()[0],
+                        0,
+                    )
+                    self.assertEqual(
+                        connection.execute(
+                            "SELECT value FROM business_settings WHERE setting_key = 'currency'"
+                        ).fetchone()[0],
+                        "INR",
+                    )
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join(timeout=3)
 
     def test_phase3b_project_inventory_customer_lead_and_activity_routes(self):
         _, project = self.json_call(

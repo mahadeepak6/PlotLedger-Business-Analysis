@@ -48,7 +48,7 @@ Backend verification means an API/integration or unit test exercised the authori
 
 | ID | Requirement | Verification evidence | Status |
 |---|---|---|---|
-| NFR-001 | Keep the complete project and synthetic dataset under 10 MB and use the specified Python runtime/standard library. | After adding portfolio screenshots, sample CSVs, and documentation, the working tree measured 1,934,196 bytes including the local SQLite database and ignored Python caches; source/runtime inspected. | **Verified** |
+| NFR-001 | Keep the complete project and synthetic dataset under 10 MB and use the specified Python runtime/standard library. | Committed portfolio payload is about 1.30 MB; working tree excluding `.git` metadata is about 1.93 MB including local database and ignored caches; source/runtime inspected. | **Verified** |
 | NFR-002 | Make confirmation atomic and protect plot uniqueness under competing requests. | Backend transaction and competing-confirmation tests; isolated browser duplicate attempt. | **Verified** |
 | NFR-003 | Keep monetary calculations and stored values accurate, with currency display separate from conversion. | Monetary backend tests, boundary cases, snapshots, CSV/KPI comparison, settings currency preview. | **Verified** |
 | NFR-004 | Forms identify required fields and show validation/business-rule failures without silently accepting or discarding input. | Backend validation tests; browser required-field validation, error retention, and booking/commission boundary checks. | **Verified for tested forms** |
@@ -136,7 +136,7 @@ Backend verification means an API/integration or unit test exercised the authori
 | Python 3.11 standard library; SQLite; HTML/CSS/vanilla JavaScript only. | Runtime and source inspected; no package installation or external service required. | **Verified** |
 | No Node.js, Docker, external APIs, CDNs, or new dependencies. | Project launch and test workflow is local; no new dependencies added. | **Verified** |
 | Persistent synthetic database must be preserved; destructive testing isolated. | Browser mutation tests used an isolated database copy; final persistent DB integrity/counts verified and the temporary copy removed. | **Verified** |
-| Total project below 10 MB. | Final evidence-expanded working tree is 1,934,196 bytes (1.934 MB), including the local database and ignored Python caches. | **Verified** |
+| Total project below 10 MB. | Evidence-expanded working tree is about 1.93 MB including the local database and ignored Python caches; GitHub payload is about 1.30 MB. | **Verified** |
 | No production authentication, refund, multi-workstation deployment, or payment gateway. | Not implemented and explicitly not claimed. | **Out of scope** |
 
 ## Known gaps — do not infer completion
